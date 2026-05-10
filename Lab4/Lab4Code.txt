@@ -1,0 +1,110 @@
+.equ LED_BASE,        0xFF200000
+.equ SW_BASE,         0xFF200040
+.equ HEX3_HEX0_BASE,  0xFF200020
+.equ HEX5_HEX4_BASE,  0xFF200030
+
+
+.include "address_map_arm.s"
+.text
+.global _start
+_start:
+    LDR R1, =LED_BASE
+    LDR R2, =SW_BASE
+    LDR R3, =HEX3_HEX0_BASE
+    LDR R4, =HEX5_HEX4_BASE
+LOOP:
+    LDR R5, [R2]
+    AND R5, R5, #0xFF     // read the lowest byte only
+    BL 	COMPARE7SEGMENT
+
+    STR R6, [R3]
+    MOV	R6, R0
+
+    B LOOP
+
+
+COMPARE7SEGMENT:
+    CMP R5, #0
+    MOVEQ R0, #0x3F
+    CMP R5, #1
+    MOVEQ R0, #0x06
+    CMP R5, #2
+    MOVEQ R0, #0x5B
+    CMP R5, #3
+    MOVEQ R0, #0x4F
+    CMP R5, #4
+    MOVEQ R0, #0x66
+    CMP R5, #5
+    MOVEQ R0, #0x6D
+    CMP R5, #6
+    MOVEQ R0, #0x7D
+    CMP R5, #7
+    MOVEQ R0, #0x07
+    CMP R5, #8
+    MOVEQ R0, #0x7F
+    CMP R5, #9
+    MOVEQ R0, #0x6F
+
+    BX LR
+
+
+
+PART 2
+.equ LED_BASE,        0xFF200000
+.equ SW_BASE,         0xFF200040
+.equ HEX3_HEX0_BASE,  0xFF200020
+.equ HEX5_HEX4_BASE,  0xFF200030
+
+.equ STACK_BASE,      0x30000000
+.include "address_map_arm.s"
+.text
+.global _start
+_start:
+    LDR R1, =LED_BASE
+    LDR R2, =SW_BASE
+    LDR R3, =HEX3_HEX0_BASE
+    LDR R4, =HEX5_HEX4_BASE
+	LDR R13, =STACK_BASE //stack pointer
+LOOP:
+
+
+    LDR R5, [R2]
+    AND R5, R5, #0xFF     // read the lowest byte only
+
+    LDR  R14, =RETURN
+    STMEA R13!, {R5, R14}            //push switch value
+
+    B     COMPARE7SEGMENT //call subroutine
+RETURN:
+    LDMEA R13!, {R0} //pop
+    STR R0, [R3]
+    STR R0, [R4]
+
+    B LOOP
+
+
+COMPARE7SEGMENT:
+    LDMEA R13!, {R5, R14}           //pop return address
+    CMP R5, #0
+    MOVEQ R0, #0x3F
+    CMP R5, #1
+    MOVEQ R0, #0x06
+    CMP R5, #2
+    MOVEQ R0, #0x5B
+    CMP R5, #3
+    MOVEQ R0, #0x4F
+    CMP R5, #4
+    MOVEQ R0, #0x66
+    CMP R5, #5
+    MOVEQ R0, #0x6D
+    CMP R5, #6
+    MOVEQ R0, #0x7D
+    CMP R5, #7
+    MOVEQ R0, #0x07
+    CMP R5, #8
+    MOVEQ R0, #0x7F
+    CMP R5, #9
+    MOVEQ R0, #0x6F
+
+    STMEA R13!, {R0}     //push
+    MOV   PC, R14

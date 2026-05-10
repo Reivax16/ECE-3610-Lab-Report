@@ -1,0 +1,47 @@
+.global _start
+.equ LED_BASE,  0xFF200000
+.equ SW_BASE,    0xFF200040
+.equ KEY_BASE,   0xFF200050
+_start:
+LDR r8, =PATTERN
+
+LOOP:
+	LDR r0, =KEY_BASE
+    LDR r1, [r0] /* read state of pb */
+    TST r1, #1 /*TST is better since we are using push buttons */
+    BNE LOOP    /* checks the z bit and see if it does not equal to zero */
+
+    LDR r2, =SW_BASE
+    LDR r3, [r2] /*read state of switch */
+    LDR r6, =1023 /* 10 bits for 10 switches */
+    AND r3, r3, r6 /*mask so only 10 bits are compared */
+    LDR r5, [r8]
+    CMP r3, r5
+    BEQ MATCH
+    B LOOP
+
+MATCH:  
+	/*if switches match the pattern, turn on LEDs */ 
+	LDR r6, =LED_BASE
+	LDR r7, =768
+	STR r7, [r6]
+
+	LDR r0, =KEY_BASE 
+	LDR r1, [r0]
+	TST r1, #2 /* check if r1 is pressed */ 
+	BNE SAVE_PATTERN
+	B LOOP
+
+SAVE_PATTERN:
+	LDR r0, =KEY_BASE 
+	LDR r1, [r0]
+	TST r1, #2 /* check if r1 is pressed */ 
+	BNE	SAVE_PATTERN /* if still pressed stay here until we have fully made the pattern then release the pb1 */
+	
+	LDR r2, =SW_BASE/*when pb1 is released, the pattern will store the new r3 value*/
+	LDR	r3,[r2]
+	STR r3, [r8]
+	B LOOP
+PATTERN:
+    .word 1
+.end

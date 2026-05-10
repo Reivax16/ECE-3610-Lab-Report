@@ -1,0 +1,132 @@
+.equ LED_BASE,        0xFF200000
+.equ SW_BASE,         0xFF200040
+.equ HEX3_HEX0_BASE,  0xFF200020
+.equ HEX5_HEX4_BASE,  0xFF200030
+
+.text
+.global _start
+
+_start:
+    LDR R1, =LED_BASE
+    LDR R2, =SW_BASE
+    LDR R3, =HEX3_HEX0_BASE
+
+LOOP:
+    LDR R5, [R2]          // read switches
+    MOV R6, #0x3FF        // mask for 10 bits
+    AND R5, R5, R6
+
+    BL DISPLAY
+
+    STR R0, [R3]          // write to HEX display
+
+    B LOOP
+
+
+DISPLAY:
+    PUSH {R7, LR}         // preserve callee-saved register
+
+    MOV R7, R5            // copy input value
+    MOV R1, #0            // clear display result
+
+    // HEX0
+    AND R0, R7, #0xF
+    BL EXTENDED_SUBROUTINE
+    ORR R1, R1, R0
+
+    // HEX1
+    LSR R7, R7, #4
+    AND R0, R7, #0xF
+    BL EXTENDED_SUBROUTINE
+    LSL R0, R0, #8
+    ORR R1, R1, R0
+
+    // HEX2
+    LSR R7, R7, #4
+    AND R0, R7, #0xF
+    BL EXTENDED_SUBROUTINE
+    LSL R0, R0, #16
+    ORR R1, R1, R0
+
+    // HEX3
+    LSR R7, R7, #4
+    AND R0, R7, #0xF
+    BL EXTENDED_SUBROUTINE
+    LSL R0, R0, #24
+    ORR R1, R1, R0
+
+    MOV R0, R1            // return value
+
+    POP {R7, LR}
+    BX LR
+
+
+EXTENDED_SUBROUTINE:
+    PUSH {LR}
+
+    CMP R0, #0
+    MOVEQ R0, #0x3F
+    BEQ EXIT
+
+    CMP R0, #1
+    MOVEQ R0, #0x06
+    BEQ EXIT
+
+    CMP R0, #2
+    MOVEQ R0, #0x5B
+    BEQ EXIT
+
+    CMP R0, #3
+    MOVEQ R0, #0x4F
+    BEQ EXIT
+
+    CMP R0, #4
+    MOVEQ R0, #0x66
+    BEQ EXIT
+
+    CMP R0, #5
+    MOVEQ R0, #0x6D
+    BEQ EXIT
+
+    CMP R0, #6
+    MOVEQ R0, #0x7D
+    BEQ EXIT
+
+    CMP R0, #7
+    MOVEQ R0, #0x07
+    BEQ EXIT
+
+    CMP R0, #8
+    MOVEQ R0, #0x7F
+    BEQ EXIT
+
+    CMP R0, #9
+    MOVEQ R0, #0x6F
+    BEQ EXIT
+
+    CMP R0, #10
+    MOVEQ R0, #0x77
+    BEQ EXIT
+
+    CMP R0, #11
+    MOVEQ R0, #0x7C
+    BEQ EXIT
+
+    CMP R0, #12
+    MOVEQ R0, #0x39
+    BEQ EXIT
+
+    CMP R0, #13
+    MOVEQ R0, #0x5E
+    BEQ EXIT
+
+    CMP R0, #14
+    MOVEQ R0, #0x79
+    BEQ EXIT
+
+    CMP R0, #15
+    MOVEQ R0, #0x71
+
+EXIT:
+    POP {LR}
+    BX LR
